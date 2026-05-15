@@ -48,7 +48,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+extern uint8_t disk_accessed;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -108,18 +108,10 @@ int main(void)
   MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
 
-  /* SD card init MUST happen in main() context BEFORE USB starts.
-     If called from USB ISR (STORAGE_Init_FS), HAL_SD_Init's tick-based
-     timeouts deadlock because the USB ISR blocks the timer ISR. */
+  /* SD card init MUST happen in main() context BEFORE USB starts. */
   if (BSP_SD_Init() == MSD_OK)
   {
     f_mount(&SDFatFS, SDPath, 1);
-    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); /* LED ON = ready */
-  }
-  else
-  {
-    /* Card not present — USB will still enumerate but show "no media" */
-    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
   }
 
   /* USB starts AFTER SD card init completes */
@@ -134,9 +126,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* Heartbeat: slow blink = main loop running, USB active */
-    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
-    HAL_Delay(500);
+    /* LED: OFF until PC accesses the disk, then 0.5 Hz blink */
+    if (disk_accessed)
+    {
+      HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+      HAL_Delay(500);
+    }
+    else
+    {
+      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_SET); /* LED OFF */
+      HAL_Delay(100);
+    }
   }
   /* USER CODE END 3 */
 }

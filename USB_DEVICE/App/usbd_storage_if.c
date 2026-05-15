@@ -33,6 +33,7 @@
 /* Private variables ---------------------------------------------------------*/
 static int8_t sd_initialized = 0;
 static HAL_SD_CardInfoTypeDef sd_info;
+uint8_t disk_accessed = 0;  /* set when PC first reads/writes the disk */
 /* USER CODE END PV */
 
 /** @addtogroup STM32_USB_OTG_DEVICE_LIBRARY
@@ -289,6 +290,8 @@ int8_t STORAGE_Read_FS(uint8_t lun, uint8_t *buf, uint32_t blk_addr, uint16_t bl
     return (USBD_OK);
   }
 
+  disk_accessed = 1;
+
   if (BSP_SD_ReadBlocks((uint32_t *)buf, blk_addr, blk_len, 10000) != MSD_OK)
   {
     return (USBD_FAIL);
@@ -320,6 +323,8 @@ int8_t STORAGE_Write_FS(uint8_t lun, uint8_t *buf, uint32_t blk_addr, uint16_t b
   {
     return (USBD_OK);
   }
+
+  disk_accessed = 1;
 
   if (BSP_SD_WriteBlocks((uint32_t *)buf, blk_addr, blk_len, 10000) != MSD_OK)
   {

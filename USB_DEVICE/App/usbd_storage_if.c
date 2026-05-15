@@ -180,6 +180,16 @@ int8_t STORAGE_Init_FS(uint8_t lun)
   /* USER CODE BEGIN 2 */
   UNUSED(lun);
 
+  /* Fast path: card was already initialized in main() before USB started.
+     Just refresh info — no blocking HAL calls in ISR context. */
+  if (BSP_SD_GetCardState() == SD_TRANSFER_OK)
+  {
+    BSP_SD_GetCardInfo(&sd_info);
+    sd_initialized = 1;
+    return (USBD_OK);
+  }
+
+  /* Slow path (should rarely happen): init from scratch */
   sd_initialized = 0;
 
   if (BSP_SD_Init() != MSD_OK)

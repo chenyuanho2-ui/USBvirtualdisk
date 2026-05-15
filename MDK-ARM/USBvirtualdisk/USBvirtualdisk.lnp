@@ -58,7 +58,7 @@
 "usbvirtualdisk\usbd_msc_bot.o"
 "usbvirtualdisk\usbd_msc_data.o"
 "usbvirtualdisk\usbd_msc_scsi.o"
---nodebug --strict --scatter "USBvirtualdisk\USBvirtualdisk.sct"
+--strict --scatter "USBvirtualdisk\USBvirtualdisk.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers
 --list "USBvirtualdisk.map" -o USBvirtualdisk\USBvirtualdisk.axf

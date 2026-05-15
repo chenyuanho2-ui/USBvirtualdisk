@@ -103,21 +103,27 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_USB_DEVICE_Init();
   MX_ADC1_Init();
   MX_SDMMC1_SD_Init();
   MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
 
-  /* Try to initialize and mount SD card at boot.
-     USB MSC will re-init the card when the host connects. */
+  /* SD card init MUST happen in main() context BEFORE USB starts.
+     If called from USB ISR (STORAGE_Init_FS), HAL_SD_Init's tick-based
+     timeouts deadlock because the USB ISR blocks the timer ISR. */
   if (BSP_SD_Init() == MSD_OK)
   {
-    if (f_mount(&SDFatFS, SDPath, 1) == FR_OK)
-    {
-      HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); /* LED ON = ready */
-    }
+    f_mount(&SDFatFS, SDPath, 1);
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET); /* LED ON = ready */
   }
+  else
+  {
+    /* Card not present — USB will still enumerate but show "no media" */
+    HAL_GPIO_WritePin(LED_GPIO_Port, LED_Pin, GPIO_PIN_RESET);
+  }
+
+  /* USB starts AFTER SD card init completes */
+  MX_USB_DEVICE_Init();
 
   /* USER CODE END 2 */
 
@@ -128,6 +134,9 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    /* Heartbeat: slow blink = main loop running, USB active */
+    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+    HAL_Delay(500);
   }
   /* USER CODE END 3 */
 }
